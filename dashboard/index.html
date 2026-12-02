@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar — 200 pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Token Launch Radar</h1>
+    <p class="sub">Which protocol without a token is worth farming next — ranked by what its launch would be worth, from the snapshot alone.</p>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</header>
+
+<section class="strip" id="integrity" aria-label="Model integrity">
+  <strong>Integrity strip — the board grades its own model.</strong>
+  <span id="integrity-text">Loading…</span>
+</section>
+
+<section class="filters" aria-label="Filters">
+  <input id="f-q" type="search" placeholder="Search name or slug…" aria-label="Search">
+  <select id="f-cat" aria-label="Category"><option value="">All categories</option></select>
+  <select id="f-chain" aria-label="Chain"><option value="">All chains</option></select>
+  <select id="f-verdict" aria-label="Verdict">
+    <option value="">Any verdict</option>
+    <option>Strong</option><option>Worth it</option><option>Marginal</option><option>Skip unless already using</option>
+  </select>
+  <label>Min TVL $ <input id="f-tvl" type="number" min="0" step="1000000" placeholder="0"></label>
+  <label>Min implied $ <input id="f-imp" type="number" min="0" step="1000000" placeholder="0"></label>
+  <label class="check"><input id="f-wl" type="checkbox"> Watchlist only (40)</label>
+  <button id="f-reset" type="button">Reset</button>
+</section>
+
+<p class="count" id="count"></p>
+
+<main class="layout">
+  <div class="table-wrap">
+    <table id="board">
+      <thead><tr>
+        <th data-k="0">#</th><th data-k="1">Protocol</th><th data-k="2">Category</th>
+        <th data-k="3">Chains</th><th data-k="4">TVL</th><th data-k="5">7d</th>
+        <th data-k="6">Age</th><th data-k="7">Odds</th><th data-k="8">Implied value</th>
+        <th data-k="9">Farm $/h</th><th data-k="10">Verdict</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <aside class="detail" id="detail" aria-label="Protocol detail">
+    <p class="detail-empty">Click a row for its detail view: snapshot figures, the model's breakdown, and the full costed farm plan.</p>
+  </aside>
+</main>
+
+<section class="model" aria-label="How the value is worked out">
+  <h2>How the value is worked out</h2>
+  <div id="model-text"></div>
+  <h3>Held-out tests — terms kept only if they win both</h3>
+  <table class="small" id="tests"></table>
+  <h3>Launch odds by cohort (category × age) — share of protocols that already record a token</h3>
+  <div class="cohort-wrap"><table class="small" id="cohort"></table></div>
+  <h3>Every one of the 758 protocols, accounted for</h3>
+  <p id="accounting"></p>
+  <h3>Honest limits</h3>
+  <ul>
+    <li>“Records no token” is not “has no token”: a listed protocol may still carry a token its DefiLlama record does not show.</li>
+    <li>The comps curve is rough (R² ≈ 0.19): the median fitted value is off by about ×3.4. Treat implied values as an ordering, not a price.</li>
+    <li>Launch odds come from history, not from announcements: a protocol can sit pre-token for years and never launch.</li>
+    <li>Farm $/h assumes one farmer captures 0.0025% of a launch's implied value (a 5% airdrop pool split among about 2,000 farmers). That share is a stated guess, not a promise; costs and hours are the solid part.</li>
+    <li>Gas figures are rough per-transaction estimates by chain, labelled “est.” in every step.</li>
+  </ul>
+</section>
+
+<footer>
+  <p>Snapshot: DefiLlama protocols, fetched 2026-11-14. Board generated offline from that snapshot alone; no live data, no prices fetched at view time.</p>
+</footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

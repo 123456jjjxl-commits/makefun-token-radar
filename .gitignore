@@ -1,0 +1,5 @@
+out/
+.check-a/
+.check-b/
+.check-dossier.json
+node_modules/
