@@ -96,6 +96,9 @@ function main(): void {
   console.log(`comps: log(mcap) = ${m.intercept} + ${m.slope}*log(tvl), R2=${m.rSquared}, n=${m.fitN}`);
   console.log(`held-out: LOO median |log err|=${loo.baseMedianAbsLogError.toFixed(3)}, time-split=${ts.baseMedianAbsLogError.toFixed(3)} (baseline ${ts.baselineMedianAbsLogError === null ? "n/a" : ts.baselineMedianAbsLogError.toFixed(3)})`);
   console.log(`growth term: ${m.growthTerm}`);
+  // Range honesty (v2): the board shows every implied value as its range.
+  console.log(`range: implied values shown as point x/div ${m.intervalMultiple} (LOO median |log err|=${m.intervalLogError})`);
+  console.log(`top row: ${board.rows[0]?.name} implied ${board.rows[0]?.implied_value_usd} (range ${board.rows[0]?.implied_value_lo_usd}–${board.rows[0]?.implied_value_hi_usd})`);
   console.log(`accounted: ${board.coverage.totalProtocols} protocols = ${board.coverage.rankable} rankable + ${board.coverage.hasToken} with token + ${board.coverage.excludedPreToken} excluded pre-token (${board.coverage.rankedRows} rows incl. ${board.coverage.versionFlaggedRows} version-flagged)`);
   console.log(`wrote ${boardPath}, ${dataPath}, ${dossierPath}`);
 }

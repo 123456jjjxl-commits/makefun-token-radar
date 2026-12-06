@@ -42,7 +42,7 @@
       <thead><tr>
         <th data-k="0">#</th><th data-k="1">Protocol</th><th data-k="2">Category</th>
         <th data-k="3">Chains</th><th data-k="4">TVL</th><th data-k="5">7d</th>
-        <th data-k="6">Age</th><th data-k="7">Odds</th><th data-k="8">Implied value</th>
+        <th data-k="6">Age</th><th data-k="7">Odds</th><th data-k="8">Implied value (range)</th>
         <th data-k="9">Farm $/h</th><th data-k="10">Verdict</th>
       </tr></thead>
       <tbody id="rows"></tbody>
@@ -65,7 +65,7 @@
   <h3>Honest limits</h3>
   <ul>
     <li>“Records no token” is not “has no token”: a listed protocol may still carry a token its DefiLlama record does not show.</li>
-    <li>The comps curve is rough (R² ≈ 0.19): the median fitted value is off by about ×3.4. Treat implied values as an ordering, not a price.</li>
+    <li>The comps curve is rough (R² ≈ 0.19): the median fitted value is off by about ×3.4 — so every implied value on this board is shown as its range (point ×/÷ 3.40), and the ranking is an ordering, not a price.</li>
     <li>Launch odds come from history, not from announcements: a protocol can sit pre-token for years and never launch.</li>
     <li>Farm $/h assumes one farmer captures 0.0025% of a launch's implied value (a 5% airdrop pool split among about 2,000 farmers). That share is a stated guess, not a promise; costs and hours are the solid part.</li>
     <li>Gas figures are rough per-transaction estimates by chain, labelled “est.” in every step.</li>

@@ -32,6 +32,9 @@ export interface BoardRow {
   name: string;
   rank: number;
   implied_value_usd: number;
+  /** Range honesty: the point value ×/÷ the leave-one-out median multiple error. */
+  implied_value_lo_usd: number;
+  implied_value_hi_usd: number;
   farm_steps: string[];
   step_refs: number[];
   step_gas_usd: number[];
@@ -78,6 +81,11 @@ export interface Board {
     fitExcludedNonPositiveMcap: number;
     medianAbsLogError: number;
     medianMultipleError: number;
+    /** Leave-one-out median |log error| — the honest precision of the curve. */
+    intervalLogError: number;
+    /** exp(intervalLogError): every implied value is shown as point ×/÷ this. */
+    intervalMultiple: number;
+    intervalNote: string;
     growthTerm: string;
     snapshotAsOf: string;
     snapshotSource: string;
@@ -97,6 +105,12 @@ export function buildBoard(snapshot: Snapshot): Board {
   const fit = fitComps(protocols);
   const validation = validateComps(fit);
   const growthKept = validation.every((v) => v.growthKept);
+  // Range honesty (v2): the interval factor is the leave-one-out median
+  // log error of the SAME curve, already computed by validateComps. The
+  // model, the fit and the ranking are untouched — only the display of
+  // each value gains its honest range: point ×/÷ exp(LOO).
+  const looResult = validation.find((v) => v.test === "leave-one-out") as ReturnType<typeof validateComps>[number];
+  const intervalFactor = Math.exp(looResult.baseMedianAbsLogError);
   const oddsTable = cohortOdds(protocols, snapshot.as_of);
   const nonPositiveMcap = protocols.filter(
     (p) => p.mcap_usd !== null && (p.mcap_usd <= 0 || p.tvl_usd <= 0),
@@ -131,6 +145,8 @@ export function buildBoard(snapshot: Snapshot): Board {
     let odds = launchOdds(oddsTable, p.category, age);
     if (lane === "version-flagged") odds = Math.max(0.02, odds * VERSION_PENALTY);
     const implied = Math.max(1, Math.round(fitted * odds));
+    const impliedLo = Math.max(1, Math.round(implied / intervalFactor));
+    const impliedHi = Math.round(implied * intervalFactor);
     const plan = buildFarmPlan(p.name, p.category, p.chains, p.tvl_usd, implied, odds);
     const cohort = `${p.category ?? "Uncategorized"} · ${age === null ? "unknown age" : age + "d"}`;
     return {
@@ -138,6 +154,8 @@ export function buildBoard(snapshot: Snapshot): Board {
       name: p.name,
       rank: 0,
       implied_value_usd: implied,
+      implied_value_lo_usd: impliedLo,
+      implied_value_hi_usd: impliedHi,
       farm_steps: plan.steps,
       step_refs: plan.stepRefs,
       step_gas_usd: plan.stepGasUsd,
@@ -182,6 +200,10 @@ export function buildBoard(snapshot: Snapshot): Board {
       fitExcludedNonPositiveMcap: nonPositiveMcap,
       medianAbsLogError: Math.round(fit.medianAbsLogError * 1000) / 1000,
       medianMultipleError: Math.round(medianMultiple * 100) / 100,
+      intervalLogError: Math.round(looResult.baseMedianAbsLogError * 1000) / 1000,
+      intervalMultiple: Math.round(intervalFactor * 100) / 100,
+      intervalNote:
+        "implied_value_lo_usd = max(1, round(implied_value_usd / intervalMultiple)); implied_value_hi_usd = round(implied_value_usd * intervalMultiple); the range is the point value x/div the leave-one-out median error, so the true launch value typically lands inside the range, not on the point",
       growthTerm: growthKept
         ? "7-day growth term KEPT (won both held-out tests)"
         : "7-day growth term DROPPED (lost both held-out tests: leave-one-out and time-split)",
@@ -231,6 +253,9 @@ export interface DashboardData {
     looGrowthMed: number;
     tsGrowthMed: number;
     tsN: number;
+    /** Range honesty: every implied value is shown as point ×/÷ intervalMultiple. */
+    intervalLogError: number;
+    intervalMultiple: number;
     growthKept: boolean;
     globalRate: number;
     totalProtocols: number;
@@ -305,6 +330,8 @@ export function buildDashboardData(board: Board, snapshot: Snapshot): DashboardD
       looGrowthMed: Math.round(loo.growthMedianAbsLogError * 1000) / 1000,
       tsGrowthMed: Math.round(ts.growthMedianAbsLogError * 1000) / 1000,
       tsN: ts.nTest,
+      intervalLogError: Math.round(loo.baseMedianAbsLogError * 1000) / 1000,
+      intervalMultiple: Math.round(Math.exp(loo.baseMedianAbsLogError) * 100) / 100,
       growthKept: loo.growthKept && ts.growthKept,
       globalRate: board.cohortGlobalRate,
       totalProtocols: board.coverage.totalProtocols,

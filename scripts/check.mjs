@@ -72,6 +72,20 @@ check("implied values non-increasing by rank", sortedOk);
 check("implied values not all equal", new Set(rows.map((x) => x.implied_value_usd)).size > 1);
 check("implied values positive ints <= 1e14",
   rows.every((x) => Number.isInteger(x.implied_value_usd) && x.implied_value_usd > 0 && x.implied_value_usd <= 1e14));
+// v2 range honesty: lo/hi brackets the point, and both sit at point x/div the
+// interval factor (exp of the LOO median log error), within integer rounding.
+const ivf = board.model.intervalMultiple;
+check("implied range lo/hi are positive ints bracketing the point",
+  rows.every((x) => Number.isInteger(x.implied_value_lo_usd) && Number.isInteger(x.implied_value_hi_usd)
+    && x.implied_value_lo_usd >= 1 && x.implied_value_lo_usd <= x.implied_value_usd
+    && x.implied_value_usd <= x.implied_value_hi_usd),
+  `factor x${ivf}`);
+check("implied range == point x/div intervalMultiple (2% tolerance)",
+  rows.every((x) => Math.abs(x.implied_value_hi_usd - x.implied_value_usd * ivf) / (x.implied_value_usd * ivf) < 0.02
+    && Math.abs(x.implied_value_lo_usd - x.implied_value_usd / ivf) / (x.implied_value_usd / ivf) < 0.02));
+check("intervalMultiple == exp(LOO median log error)",
+  Math.abs(ivf - Math.exp(board.validation[0].baseMedianAbsLogError)) < 0.011,
+  `x${ivf} vs LOO ${board.validation[0].baseMedianAbsLogError.toFixed(3)}`);
 let stepsOk = true;
 let stepsBad = "";
 for (const x of rows) {
@@ -187,6 +201,9 @@ for (const r of data.rows) {
 }
 check("page-expanded steps == board.json farm_steps for all rows", agree, agreeBad);
 check("data.js rows == board rows", data.rows.length === rows.length && data.rows.every((r) => rowBySlug.has(r[0])));
+check("data.js meta carries the interval factor from board.json",
+  data.meta.intervalMultiple === board.model.intervalMultiple && data.meta.intervalLogError === board.model.intervalLogError,
+  `x${data.meta.intervalMultiple}, log ${data.meta.intervalLogError}`);
 
 // 6. Screenshots: exactly 3, <= 512 KiB, PNG/JPEG, long side <= 1440, short >= 800.
 function pngSize(buf) {

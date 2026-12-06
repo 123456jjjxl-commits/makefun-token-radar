@@ -123,6 +123,18 @@ function fmtMoney(n) {
 function fmtFull(n) {
   return "$" + Math.round(n).toLocaleString("en-US");
 }
+// Range honesty (v2): the comps curve's leave-one-out median log error is
+// M.intervalLogError, so the honest precision of any implied value is
+// x/div M.intervalMultiple (about x3.40). The range is computed from the
+// point value and that single factor — the ranking still uses the point.
+function rangeOf(v) {
+  const f = M.intervalMultiple;
+  return [Math.max(1, Math.round(v / f)), Math.round(v * f)];
+}
+function fmtRange(v) {
+  const r = rangeOf(v);
+  return fmtUsd(r[0]) + "–" + fmtUsd(r[1]);
+}
 function fill(tpl, slots) {
   let out = tpl;
   for (const k of Object.keys(slots)) out = out.split("{" + k + "}").join(slots[k]);
@@ -200,7 +212,7 @@ function renderTable() {
       "<td class=\"num\">" + chg + "</td>" +
       "<td class=\"num\">" + ageLabel(r[6]) + "</td>" +
       "<td class=\"num\">" + (r[7] * 100).toFixed(0) + "%</td>" +
-      "<td class=\"num\"><b>" + fmtUsd(r[8]) + "</b></td>" +
+      "<td class=\"num\"><b>" + fmtRange(r[8]) + "</b><br><span class=\"pt\">point " + fmtUsd(r[8]) + "</span></td>" +
       "<td class=\"num\">" + fmtMoney(usdPerHour(r)) + "</td>" +
       "<td class=\"" + verdictClass(verdict) + "\">" + esc(verdict) + "</td></tr>";
   }).join("");
@@ -267,10 +279,14 @@ function showDetail(slug) {
     "<dt>Token recorded</dt><dd>none (no market cap, no id, no symbol)</dd></dl>" +
     "<h3>Model breakdown</h3><dl>" +
     "<dt>Fitted market cap</dt><dd>" + fmtFull(fitted) + "</dd>" +
+    "<dt>Fitted range</dt><dd>" + fmtRange(fitted) + "</dd>" +
     "<dt>Launch odds</dt><dd>" + (r[7] * 100).toFixed(1) + "%" + (cell ? " (" + cat + " · " + bucket + ": " + cell[0] + " of " + cell[1] + " peers record a token)" : "") + "</dd>" +
-    "<dt>Implied value</dt><dd><b>" + fmtFull(r[8]) + "</b></dd></dl>" +
+    "<dt>Implied value</dt><dd><b>" + fmtFull(r[8]) + "</b></dd>" +
+    "<dt>Implied range</dt><dd><b>" + fmtRange(r[8]) + "</b></dd></dl>" +
     "<p class=\"meta\">Implied = fitted market cap × launch odds. Fitted from log(market cap) = " +
-    M.intercept + " + " + M.slope + " × log(TVL), R² = " + M.rSquared + " on " + M.fitN + " tokened protocols.</p>" +
+    M.intercept + " + " + M.slope + " × log(TVL), R² = " + M.rSquared + " on " + M.fitN + " tokened protocols. " +
+    "The range is the point ×/÷ " + M.intervalMultiple.toFixed(2) + " — the leave-one-out median error (" + M.intervalLogError + " in log terms) — " +
+    "so the true launch value typically lands inside the range, not on the point.</p>" +
     "<h3>Farm plan — " + steps.length + " steps</h3><ol>" +
     steps.map((s) => "<li>" + esc(s) + "</li>").join("") + "</ol>" +
     "<div class=\"totals\">Farm on <b>" + esc(r[12]) + "</b> · test size <b>" + fmtMoney(Number(r[13])) +
@@ -293,19 +309,24 @@ function renderStatic() {
   $("kpis").innerHTML =
     "<div class=\"kpi\"><b>" + D.rows.length + "</b><span>ranked rows</span></div>" +
     "<div class=\"kpi\"><b>" + M.watchlistRanked + "/" + M.watchlistTotal + "</b><span>watchlist covered</span></div>" +
-    "<div class=\"kpi\"><b>" + fmtUsd(top[8]) + "</b><span>top implied value</span></div>" +
+    "<div class=\"kpi\"><b>" + fmtRange(top[8]) + "</b><span>top implied value (range)</span></div>" +
     "<div class=\"kpi\"><b>" + M.totalProtocols + "</b><span>protocols accounted</span></div>";
   $("integrity-text").textContent =
     "Comps: log(market cap) = " + M.intercept + " + " + M.slope + " × log(TVL), R² = " + M.rSquared +
     " on n = " + M.fitN + " tokened protocols (" + M.fitExcluded + " with mcap ≤ 0 left out). " +
     "Leave-one-out median |log error| = " + M.looMed + " (about ×" + Math.exp(M.looMed).toFixed(2) + "). " +
     "Time-split median |log error| = " + M.tsMed + " vs category-median baseline " + M.tsBaselineMed + ". " +
-    "7-day growth term tested and DROPPED — it lost both held-out tests. Snapshot " + M.asOf + ".";
+    "7-day growth term tested and DROPPED — it lost both held-out tests. " +
+    "Every implied value on this board is shown as a range, the point ×/÷ " + M.intervalMultiple.toFixed(2) +
+    " (leave-one-out median error " + M.intervalLogError + "). Snapshot " + M.asOf + ".";
   $("model-text").innerHTML =
     "<p>Implied value = fitted market cap × launch odds. The fitted cap comes from an OLS curve of log market cap on log TVL, " +
     "fitted on the " + M.fitN + " protocols in the snapshot that already record a token with a positive market cap. " +
     "Launch odds are the empirical share of protocols that already record a token, by category × age bucket, shrunk toward the " +
     "category rate and then the global rate (" + (M.globalRate * 100).toFixed(1) + "%), clamped to 2–85%. " +
+    "Because the curve's median error is ×" + M.intervalMultiple.toFixed(2) + ", every implied value is shown as a range " +
+    "(point ÷ " + M.intervalMultiple.toFixed(2) + " to point × " + M.intervalMultiple.toFixed(2) + "), not a false point — " +
+    "the ranking still uses the point value. " +
     "A protocol's rank is its implied value, highest first; ties break by slug. No protocol name is hardcoded anywhere — " +
     "re-run the program on a new snapshot and the board re-ranks from the new figures.</p>";
   $("tests").innerHTML =
